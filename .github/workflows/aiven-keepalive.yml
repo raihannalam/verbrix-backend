@@ -1,0 +1,48 @@
+name: Aiven PostgreSQL Keep Alive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *" # Every 10 minutes (UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Ping Aiven PostgreSQL
+        env:
+          PGHOST: ${{ secrets.AIVEN_HOST }}
+          PGPORT: ${{ secrets.AIVEN_PORT }}
+          PGDATABASE: ${{ secrets.AIVEN_DATABASE }}
+          PGUSER: ${{ secrets.AIVEN_USER }}
+          PGPASSWORD: ${{ secrets.AIVEN_PASSWORD }}
+          PGSSLMODE: require
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for variable in PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD; do
+            if [ -z "${!variable:-}" ]; then
+              echo "::error::$variable is not configured."
+              exit 1
+            fi
+          done
+
+          echo "=== Connecting to Aiven PostgreSQL ==="
+
+          psql \
+            -X \
+            -v ON_ERROR_STOP=1 \
+            -c "SELECT 1 AS database_ping;"
+
+          echo "=== Aiven PostgreSQL ping successful ==="
