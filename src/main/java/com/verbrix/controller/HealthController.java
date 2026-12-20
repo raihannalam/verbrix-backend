@@ -11,6 +11,6 @@ public class HealthController {
 
     @GetMapping
     public ResponseEntity<String> healthCheck() {
-        return ResponseEntity.ok("Healthy");
+        return ResponseEntity.ok("Healthy App");
     }
 }
